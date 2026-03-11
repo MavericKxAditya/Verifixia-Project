@@ -1,0 +1,807 @@
+{
+  "total_tests": 100,
+  "correct_predictions": 55,
+  "accuracy": 55.0,
+  "results": [
+    {
+      "filename": "Fake_0.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 61.46,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_1.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 67.96,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_10.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 58.11,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_100.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 62.04,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_101.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 72.24,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_102.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 52.42,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_103.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 54.01,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_104.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 61.59,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_105.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 60.05,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_106.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 60.04,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_107.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 54.28,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_108.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 51.32,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_109.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 58.86,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_11.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 56.12,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_110.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 54.35,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_111.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 57.97,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_112.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 64.63,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_113.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 61.14,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_114.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 72.68,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_115.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 59.55,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_116.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 60.1,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_117.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 62.13,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_118.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 68.19,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_119.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 68.95,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_12.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 68.38,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_120.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 58.41,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_121.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 56.72,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_122.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 60.88,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_123.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 67.98,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_124.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 62.25,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_125.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 53.7,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_126.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 65.88,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_127.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 72.99,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_128.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 77.28,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_129.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 73.11,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_13.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 61.08,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_130.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 75.53,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_131.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 67.38,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_132.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 59.24,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_133.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 68.88,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_134.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 67.09,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_135.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 70.21,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_136.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 66.78,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_137.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 68.96,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_138.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 69.14,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_139.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 54.62,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Fake_14.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 71.7,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_140.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 59.98,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_141.jpg",
+      "expected": "fake",
+      "prediction": "real",
+      "confidence": 61.68,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Fake_142.jpg",
+      "expected": "fake",
+      "prediction": "fake",
+      "confidence": 79.18,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_0.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 56.77,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_1.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 52.39,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_10.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 72.65,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_100.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 62.01,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_101.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 72.54,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_102.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 61.66,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_103.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 63.72,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_104.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 69.92,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_105.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 61.8,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_106.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 62.38,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_107.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 69.73,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_108.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 59.09,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_109.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 70.52,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_11.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 69.39,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_110.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 78.21,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_111.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 58.84,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_112.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 59.78,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_113.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 68.98,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_114.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 55.49,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_115.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 54.26,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_116.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 62.86,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_117.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 70.41,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_118.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 64.42,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_119.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 66.09,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_12.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 53.66,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_120.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 70.69,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_121.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 54.63,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_122.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 61.78,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_123.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 50.72,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_124.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 51.91,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_125.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 53.78,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_126.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 62.66,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_127.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 65.44,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_128.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 58.91,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_129.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 70.13,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_13.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 60.74,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_130.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 69.11,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_131.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 63.64,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_132.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 60.83,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_133.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 50.77,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_134.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 56.95,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_135.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 56.2,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_136.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 53.28,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_137.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 51.37,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_138.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 77.06,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_139.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 63.26,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_14.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 56.91,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_140.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 62.75,
+      "correct": false,
+      "success": true
+    },
+    {
+      "filename": "Real_141.jpg",
+      "expected": "real",
+      "prediction": "real",
+      "confidence": 65.31,
+      "correct": true,
+      "success": true
+    },
+    {
+      "filename": "Real_142.jpg",
+      "expected": "real",
+      "prediction": "fake",
+      "confidence": 69.4,
+      "correct": false,
+      "success": true
+    }
+  ]
+}

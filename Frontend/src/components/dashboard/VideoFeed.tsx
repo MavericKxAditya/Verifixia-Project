@@ -177,6 +177,7 @@ export const VideoFeed = ({ isMonitoring, threatLevel, mediaSrc, mediaType }: Vi
             className="absolute inset-0 w-full h-full object-cover"
             playsInline
             muted
+            data-testid="webcam-video"
           />
         ) : (
           // fallback static simulated feed when not monitoring

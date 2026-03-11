@@ -30,11 +30,15 @@ const AuthContext = createContext<AuthState>({
 
 function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>({
-    isReady: !firebaseEnabled, // instantly ready if Firebase is off
+    isReady: !firebaseEnabled,
     isAuthed: false,
   });
 
   useEffect(() => {
+    if (!firebaseEnabled) {
+      setState({ isReady: true, isAuthed: true });
+      return;
+    }
     const unsub = watchAuthState((user) => {
       setState({ isReady: true, isAuthed: !!user });
     });
