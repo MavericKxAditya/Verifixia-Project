@@ -12,6 +12,7 @@ interface VideoFeedProps {
 export const VideoFeed = ({ isMonitoring, threatLevel, mediaSrc, mediaType }: VideoFeedProps) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [useScreenCapture, setUseScreenCapture] = useState(false);
 
   const isLocalhost = () => {
     if (typeof window === "undefined") return false;
@@ -112,6 +113,12 @@ export const VideoFeed = ({ isMonitoring, threatLevel, mediaSrc, mediaType }: Vi
 
   useEffect(() => {
     // Only start camera when monitoring and no external media is provided
+    if (!isMonitoring || mediaSrc) {
+      setCameraError(null);
+      setUseScreenCapture(false);
+      return;
+    }
+
     let stream: MediaStream | null = null;
     const videoEl = videoRef.current;
 
@@ -128,14 +135,32 @@ export const VideoFeed = ({ isMonitoring, threatLevel, mediaSrc, mediaType }: Vi
       }
 
       try {
-        stream = await getUserMediaCompat({ video: { facingMode: "user" }, audio: false });
+        if (useScreenCapture) {
+          // When camera is unavailable (e.g., during another video call), fall back to screen capture
+          // This allows the app to continue live analysis even when the webcam is in use.
+          // Note: Screen capture requires user consent each time and may show a prompt.
+          // It is not available in all browsers.
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const displayStream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true });
+          stream = displayStream as MediaStream;
+        } else {
+          stream = await getUserMediaCompat({ video: { facingMode: "user" }, audio: false });
+        }
+
         if (videoEl) {
           videoEl.srcObject = stream;
           await videoEl.play().catch(() => {});
         }
+
         setCameraError(null);
       } catch (err) {
-        setCameraError(buildCameraErrorMessage(err));
+        const message = buildCameraErrorMessage(err);
+        setCameraError(message);
+
+        // If camera is busy, suggest using screen capture instead.
+        if (message.includes("already in use")) {
+          setUseScreenCapture(true);
+        }
       }
     };
 
@@ -200,6 +225,19 @@ export const VideoFeed = ({ isMonitoring, threatLevel, mediaSrc, mediaType }: Vi
             <div className="text-center">
               <div className="font-semibold">Camera Error</div>
               <div className="text-xs mt-1">{cameraError}</div>
+              {useScreenCapture ? (
+                <div className="mt-2 text-[11px] text-muted-foreground">
+                  Try selecting a screen/window to analyze instead of the webcam.
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="mt-3 rounded bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20"
+                  onClick={() => setUseScreenCapture(true)}
+                >
+                  Use screen capture instead
+                </button>
+              )}
             </div>
           </div>
         )}

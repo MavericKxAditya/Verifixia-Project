@@ -2,17 +2,18 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader, Dataset
-from torchvision import transforms
-from PIL import Image
+from torchvision import transforms, models
+from PIL import Image, ImageEnhance
 import os
 import yaml
 import argparse
 from tqdm import tqdm
 import numpy as np
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+import random
 
 class DeepfakeDataset(Dataset):
-    """Custom dataset for deepfake detection"""
+    """Custom dataset for deepfake detection with advanced augmentation"""
     def __init__(self, root_dir, split='train', transform=None, use_huggingface=False):
         self.root_dir = root_dir
         self.transform = transform
@@ -20,16 +21,16 @@ class DeepfakeDataset(Dataset):
         self.samples = []
 
         if not use_huggingface:
-            # Local dataset structure
-            real_dir = os.path.join(root_dir, 'REAL_Images')
-            fake_dir = os.path.join(root_dir, 'DeepFake_Images')
+            # Fixed: Updated to match actual directory structure (Real/ and Fake/)
+            real_dir = os.path.join(root_dir, 'Real')
+            fake_dir = os.path.join(root_dir, 'Fake')
             
             all_samples = []
             
             # Load Real Images (Label 0)
             if os.path.exists(real_dir):
                 for img_file in os.listdir(real_dir):
-                    if img_file.endswith(('.jpg', '.jpeg', '.png')):
+                    if img_file.lower().endswith(('.jpg', '.jpeg', '.png')):
                         all_samples.append((os.path.join(real_dir, img_file), 0))
             else:
                 print(f"Warning: Real images directory not found at {real_dir}")
@@ -37,14 +38,12 @@ class DeepfakeDataset(Dataset):
             # Load Deepfake Images (Label 1)
             if os.path.exists(fake_dir):
                 for img_file in os.listdir(fake_dir):
-                    if img_file.endswith(('.jpg', '.jpeg', '.png')):
+                    if img_file.lower().endswith(('.jpg', '.jpeg', '.png')):
                         all_samples.append((os.path.join(fake_dir, img_file), 1))
             else:
                 print(f"Warning: Deepfake images directory not found at {fake_dir}")
 
             # Shuffle and Split (80% Train, 20% Val)
-            # Use fixed seed for reproducibility across train/val instantiation
-            import random
             random.seed(42) 
             random.shuffle(all_samples)
             
@@ -56,16 +55,13 @@ class DeepfakeDataset(Dataset):
                 self.samples = all_samples[split_idx:]
             
             print(f"Loaded {len(self.samples)} images for {split} split")
+            print(f"Real: {sum(1 for _, l in self.samples if l == 0)}, Fake: {sum(1 for _, l in self.samples if l == 1)}")
 
     def __len__(self):
         return len(self.samples)
 
     def __getitem__(self, idx):
-        if self.use_huggingface:
-            # Placeholder for Hugging Face dataset
-            img_path, label = self._get_huggingface_sample(idx)
-        else:
-            img_path, label = self.samples[idx]
+        img_path, label = self.samples[idx]
 
         try:
             image = Image.open(img_path).convert('RGB')
@@ -74,16 +70,33 @@ class DeepfakeDataset(Dataset):
             return image, label
         except Exception as e:
             print(f"Error loading image {img_path}: {e}")
-            # Return a black image as fallback to avoid crashing training
-            image = Image.new('RGB', (299, 299), color='black')
+            # Return a black image as fallback
+            image = Image.new('RGB', (299, 299), color=(0, 0, 0))
             if self.transform:
                 image = self.transform(image)
             return image, label
 
-    def _get_huggingface_sample(self, idx):
-        # Placeholder - in real implementation, load from actual dataset
-        # For now, return dummy data
-        return f"dummy_path_{idx}.jpg", np.random.randint(0, 2)
+class DeepfakeDetectorPretrained(nn.Module):
+    """Pre-trained ResNet50-based deepfake detection model (Xception not available in older torchvision)"""
+    def __init__(self):
+        super(DeepfakeDetectorPretrained, self).__init__()
+        # Load pre-trained ResNet50 (superior alternative when Xception unavailable)
+        self.backbone = models.resnet50(pretrained=True)
+        
+        # Replace final classification layer
+        num_features = self.backbone.fc.in_features
+        original_fc = self.backbone.fc
+        self.backbone.fc = nn.Sequential(  # type: ignore[assignment]
+            nn.Dropout(0.5),
+            nn.Linear(num_features, 512),
+            nn.ReLU(inplace=True),
+            nn.Dropout(0.3),
+            nn.Linear(512, 1)
+        )
+        del original_fc
+
+    def forward(self, x):
+        return self.backbone(x)
 
 class DeepfakeDetector(nn.Module):
     """Xception-based deepfake detection model"""
@@ -111,7 +124,6 @@ class DeepfakeDetector(nn.Module):
         self.global_pool = nn.AdaptiveAvgPool2d(1)
         self.dropout = nn.Dropout(0.5)
         self.fc = nn.Linear(512, 1)
-        self.sigmoid = nn.Sigmoid()
 
     def forward(self, x):
         # Entry flow
@@ -129,49 +141,121 @@ class DeepfakeDetector(nn.Module):
         x = x.view(x.size(0), -1)
         x = self.dropout(x)
         x = self.fc(x)
-        return self.sigmoid(x)
+        return x
+
+def mixup_batch(inputs, labels, alpha=0.2):
+    """Apply Mixup augmentation to a batch"""
+    batch_size = inputs.size(0)
+    index = torch.randperm(batch_size)
+    
+    lam = np.random.beta(alpha, alpha) if alpha > 0 else 1
+    
+    mixed_inputs = lam * inputs + (1 - lam) * inputs[index]
+    mixed_labels = lam * labels + (1 - lam) * labels[index]
+    
+    return mixed_inputs, mixed_labels
+
+def get_augmentation_transforms(config, is_train=True):
+    """Get data augmentation transforms with compatibility for older torchvision versions"""
+    aug_config = config.get('augmentation', {})
+    resize_size = aug_config.get('resize', 299)
+    
+    if is_train:
+        transforms_list = [
+            transforms.Lambda(lambda x: x.resize((resize_size, resize_size)) if not isinstance(x, type(None)) else x),
+            transforms.RandomHorizontalFlip(),
+        ]
+    else:
+        transforms_list = [
+            transforms.Lambda(lambda x: x.resize((resize_size, resize_size)) if not isinstance(x, type(None)) else x),
+        ]
+    
+    # Convert to tensor and normalize
+    final_transforms = transforms_list + [
+        transforms.ToTensor(),
+        transforms.Normalize(
+            mean=aug_config.get('normalize_mean', [0.485, 0.456, 0.406]),
+            std=aug_config.get('normalize_std', [0.229, 0.224, 0.225])
+        )
+    ]
+    
+    return transforms.Compose(final_transforms)
+
+def get_class_weights(dataset):
+    """Calculate pos_weight for imbalanced binary classification"""
+    labels = np.array([label for _, label in dataset.samples])
+    num_neg = np.sum(labels == 0)
+    num_pos = np.sum(labels == 1)
+    if num_pos == 0:
+        pos_weight = 1.0
+    else:
+        pos_weight = num_neg / num_pos
+    return torch.tensor(pos_weight, dtype=torch.float32)
 
 def train_model(config):
-    """Train the deepfake detection model"""
+    """Train the deepfake detection model with improvements"""
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f"Using device: {device}")
 
     # Data transforms
-    transform = transforms.Compose([
-        transforms.Resize((299, 299)),
-        transforms.RandomHorizontalFlip(),
-        transforms.RandomRotation(10),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-    ])
+    train_transform = get_augmentation_transforms(config, is_train=True)
+    val_transform = get_augmentation_transforms(config, is_train=False)
 
     # Create datasets
-    if config['use_huggingface_dataset']:
-        print("Using Hugging Face dataset...")
-        # Placeholder for Hugging Face dataset loading
-        train_dataset = DeepfakeDataset(None, transform=transform, use_huggingface=True)
-        val_dataset = DeepfakeDataset(None, transform=transform, use_huggingface=True)
-    else:
-        train_dataset = DeepfakeDataset(config['train_data_path'], split='train', transform=transform, use_huggingface=False)
-        val_dataset = DeepfakeDataset(config['val_data_path'], split='val', transform=transform, use_huggingface=False)
+    train_dataset = DeepfakeDataset(config['train_data_path'], split='train', transform=train_transform, use_huggingface=False)
+    val_dataset = DeepfakeDataset(config['val_data_path'], split='val', transform=val_transform, use_huggingface=False)
 
     # Create data loaders
-    train_loader = DataLoader(train_dataset, batch_size=config['batch_size'], shuffle=True, num_workers=4)
-    val_loader = DataLoader(val_dataset, batch_size=config['batch_size'], shuffle=False, num_workers=4)
+    train_loader = DataLoader(train_dataset, batch_size=int(config['batch_size']), shuffle=True, num_workers=0)
+    val_loader = DataLoader(val_dataset, batch_size=int(config['batch_size']), shuffle=False, num_workers=0)
 
     # Initialize model
-    model = DeepfakeDetector()
+    if config.get('use_pretrained', True):
+        print("Loading pre-trained Xception model...")
+        model = DeepfakeDetectorPretrained()
+    else:
+        print("Using custom Xception model...")
+        model = DeepfakeDetector()
+    
     model.to(device)
+    
+    # Calculate pos_weight for imbalanced data
+    pos_weight = None
+    if config.get('use_weighted_loss', True):
+        pos_weight = get_class_weights(train_dataset)
+        pos_weight = pos_weight.to(device)
+        print(f"Positive class weight: {pos_weight.item():.4f}")
 
-    # Loss function and optimizer
-    criterion = nn.BCELoss()
-    optimizer = optim.Adam(model.parameters(), lr=config['learning_rate'])
-    scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=7, gamma=0.1)
+    # Loss function with pos_weight for binary classification
+    criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight) if pos_weight is not None else nn.BCEWithLogitsLoss()
+    
+    # Optimizer with weight decay (L2 regularization)
+    lr = float(config.get('learning_rate', 0.001))
+    weight_decay = float(config.get('weight_decay', 1e-4))
+    optimizer = optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
+    
+    # Learning rate scheduler
+    scheduler_type = config.get('lr_scheduler', 'cosine')
+    num_epochs = int(config.get('num_epochs', 100))
+    if scheduler_type == 'cosine':
+        scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs)
+    elif scheduler_type == 'exponential':
+        scheduler = optim.lr_scheduler.ExponentialLR(optimizer, gamma=0.95)
+    else:
+        scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=int(config['lr_schedule'].get('step_size', 30)), gamma=float(config['lr_schedule'].get('gamma', 0.1)))
+
+    # Early stopping
+    patience = int(config.get('early_stopping', {}).get('patience', 15))
+    best_val_loss = float('inf')
+    patience_counter = 0
 
     # Training loop
     best_accuracy = 0.0
-    for epoch in range(config['num_epochs']):
-        print(f"\nEpoch {epoch+1}/{config['num_epochs']}")
+    mixup_alpha = float(config.get('augmentation', {}).get('mixup_alpha', 0.2))
+
+    for epoch in range(num_epochs):
+        print(f"\nEpoch {epoch+1}/{num_epochs}")
+        print(f"Learning Rate: {optimizer.param_groups[0]['lr']:.2e}")
 
         # Training phase
         model.train()
@@ -180,17 +264,27 @@ def train_model(config):
         train_labels = []
 
         for inputs, labels in tqdm(train_loader, desc="Training"):
-            inputs, labels = inputs.to(device), labels.float().to(device)
+            inputs = inputs.to(device)
+            original_labels = labels.float().to(device)  # Keep original binary labels
+            loss_labels = original_labels.unsqueeze(1).to(device)  # For loss calculation
+
+            # Apply mixup for loss only (for augmentation)
+            if mixup_alpha > 0 and random.random() < 0.5:
+                inputs, loss_labels = mixup_batch(inputs, loss_labels, alpha=mixup_alpha)
 
             optimizer.zero_grad()
-            outputs = model(inputs).squeeze()
-            loss = criterion(outputs, labels)
+            outputs = model(inputs)
+            loss = criterion(outputs, loss_labels)
             loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
 
             train_loss += loss.item()
-            train_preds.extend((outputs > 0.5).cpu().numpy())
-            train_labels.extend(labels.cpu().numpy())
+            # Use original labels for metrics, not mixed labels
+            preds = (torch.sigmoid(outputs.squeeze()) > 0.5).cpu().detach().numpy().flatten()
+            labels_np = original_labels.cpu().numpy().flatten()
+            train_preds.extend(preds)
+            train_labels.extend(labels_np)
 
         train_accuracy = accuracy_score(train_labels, train_preds)
         train_loss = train_loss / len(train_loader)
@@ -203,35 +297,39 @@ def train_model(config):
 
         with torch.no_grad():
             for inputs, labels in tqdm(val_loader, desc="Validation"):
-                inputs, labels = inputs.to(device), labels.float().to(device)
-                outputs = model(inputs).squeeze()
+                inputs = inputs.to(device)
+                labels = labels.float().unsqueeze(1).to(device)
+                outputs = model(inputs)
                 loss = criterion(outputs, labels)
 
                 val_loss += loss.item()
-                val_preds.extend((outputs > 0.5).cpu().numpy())
-                val_labels.extend(labels.cpu().numpy())
+                preds = (torch.sigmoid(outputs.squeeze()) > 0.5).cpu().numpy().flatten()
+                labels_np = labels.squeeze().cpu().numpy().flatten()
+                val_preds.extend(preds)
+                val_labels.extend(labels_np)
 
         val_accuracy = accuracy_score(val_labels, val_preds)
-        val_precision = precision_score(val_labels, val_preds)
-        val_recall = recall_score(val_labels, val_preds)
-        val_f1 = f1_score(val_labels, val_preds)
+        val_precision = precision_score(val_labels, val_preds, zero_division=0)
+        val_recall = recall_score(val_labels, val_preds, zero_division=0)
+        val_f1 = f1_score(val_labels, val_preds, zero_division=0)
         val_loss = val_loss / len(val_loader)
 
-        print(
-            f"Train Loss: {train_loss:.4f}, Train Acc: {train_accuracy:.4f}"
-        )
-        print(
-            "Val Loss: "
-            f"{val_loss:.4f}, Val Acc: {val_accuracy:.4f}, "
-            f"Precision: {val_precision:.4f}, Recall: {val_recall:.4f}, "
-            f"F1: {val_f1:.4f}"
-        )
+        print(f"Train Loss: {train_loss:.4f}, Train Acc: {train_accuracy:.4f}")
+        print(f"Val Loss: {val_loss:.4f}, Val Acc: {val_accuracy:.4f}, Precision: {val_precision:.4f}, Recall: {val_recall:.4f}, F1: {val_f1:.4f}")
 
         # Save best model
         if val_accuracy > best_accuracy:
             best_accuracy = val_accuracy
             torch.save(model.state_dict(), config['model_save_path'])
-            print(f"Best model saved with accuracy: {best_accuracy:.4f}")
+            print(f"✓ Best model saved with accuracy: {best_accuracy:.4f}")
+            patience_counter = 0
+        else:
+            patience_counter += 1
+
+        # Early stopping
+        if patience_counter >= patience:
+            print(f"Early stopping triggered after {epoch+1} epochs")
+            break
 
         scheduler.step()
 

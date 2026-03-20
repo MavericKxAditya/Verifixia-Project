@@ -229,11 +229,11 @@ export const Dashboard = () => {
       }
     };
 
-    // Capture frames every 3 seconds (increased from 2)
-    captureInterval = setInterval(captureFrame, 3000);
+    // Capture frames every 1 second for more responsive monitoring
+    captureInterval = setInterval(captureFrame, 1000);
 
-    // Initial capture after 3 seconds (increased from 1)
-    setTimeout(captureFrame, 3000);
+    // Initial capture after 1 second
+    setTimeout(captureFrame, 1000);
 
     return () => {
       if (captureInterval) {
@@ -247,8 +247,8 @@ export const Dashboard = () => {
     if (!isMonitoring || !!mediaSrc) return;
 
     const metricInterval = setInterval(() => {
-      // Update FPS (simulate 2 FPS for frame capture rate)
-      setFps(2);
+      // Update FPS (simulate 1 FPS for frame capture rate)
+      setFps(1);
 
       // Update faces scanned
       setFacesScanned((prev) => prev + 1);

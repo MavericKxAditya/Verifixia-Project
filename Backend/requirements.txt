@@ -58,3 +58,9 @@ scikit-image>=0.22.0
 # See: https://pytorch.org/get-started/locally/
 # torch>=2.2.0
 # torchvision>=0.17.0
+
+# ── Video Processing ───────────────────────────
+# For video frame extraction and temporal analysis
+opencv-python>=4.8.0
+imageio>=2.33.0
+imageio-ffmpeg>=0.4.9

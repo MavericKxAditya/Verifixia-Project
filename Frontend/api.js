@@ -13,15 +13,38 @@ async function buildAuthHeaders(base = {}) {
 }
 
 export async function uploadImage(file) {
+  // Validate file size (16MB limit)
+  const MAX_SIZE = 16 * 1024 * 1024;
+  if (file.size > MAX_SIZE) {
+    throw new Error(`File size exceeds maximum limit of 16MB. File is ${(file.size / 1024 / 1024).toFixed(1)}MB`);
+  }
+
+  // Validate file type
+  const allowedImageTypes = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+  const allowedVideoTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/x-matroska", "video/webm"];
+  const allowedTypes = [...allowedImageTypes, ...allowedVideoTypes];
+  
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error(`Invalid file type: ${file.type}. Allowed: images (PNG, JPG, GIF) and videos (MP4, MOV, AVI, MKV, WebM)`);
+  }
+
   const formData = new FormData();
   formData.append("image", file);
 
   try {
     const headers = await buildAuthHeaders();
+    // For multipart/form-data, let the browser set Content-Type with boundary
+    // So we don't include Content-Type in headers
+    const headersFinal = { ...headers };
+    if (headersFinal["Content-Type"]) {
+      delete headersFinal["Content-Type"];
+    }
+
     const res = await fetch(`${API_BASE}/api/upload`, {
       method: "POST",
-      headers,
+      headers: headersFinal,
       body: formData,
+      credentials: "include", // Include cookies/credentials for CORS
     });
 
     let data;

@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
   base: process.env.GITHUB_ACTIONS ? "/Verifixia/" : "/",
   server: {
     host: "::",
-    port: 8085,
+    port: 8086,
     hmr: {
       overlay: false,
     },

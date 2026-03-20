@@ -1,7 +1,7 @@
 """
 Verifixia – Deepfake Detection Training Script
 ================================================
-Trains an EfficientNet-B0 (pretrained on ImageNet) fine-tuned for binary
+Trains a ResNet50 (pretrained on ImageNet) fine-tuned for binary
 deepfake / real classification.
 
 Dataset expected layout:
@@ -16,7 +16,7 @@ Usage (from repo root):
 Optional flags:
     --data_dir  PATH     Path to DATA dir   (default: ./DATA)
     --out       PATH     Where to save .pth (default: ./models/xception_deepfake.pth)
-    --epochs    INT      Training epochs    (default: 30)
+    --epochs    INT      Training epochs    (default: 50)
     --batch     INT      Batch size         (default: 16)
     --lr        FLOAT    Learning rate      (default: 1e-4)
     --workers   INT      DataLoader workers (default: 0)
@@ -104,22 +104,15 @@ MEAN = [0.485, 0.456, 0.406]
 STD  = [0.229, 0.224, 0.225]
 
 train_tf = transforms.Compose([
-    transforms.Resize((256, 256)),
+    transforms.Lambda(lambda x: x.resize((256, 256))),
     transforms.RandomCrop(224),
     transforms.RandomHorizontalFlip(),
-    transforms.RandomVerticalFlip(p=0.1),
-    transforms.ColorJitter(brightness=0.3, contrast=0.3,
-                           saturation=0.2, hue=0.05),
-    transforms.RandomRotation(15),
-    transforms.RandomGrayscale(p=0.05),
-    transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.5)),
     transforms.ToTensor(),
     transforms.Normalize(MEAN, STD),
-    transforms.RandomErasing(p=0.2, scale=(0.02, 0.1)),
 ])
 
 val_tf = transforms.Compose([
-    transforms.Resize((224, 224)),
+    transforms.Lambda(lambda x: x.resize((224, 224))),
     transforms.ToTensor(),
     transforms.Normalize(MEAN, STD),
 ])
@@ -127,20 +120,19 @@ val_tf = transforms.Compose([
 
 # ──────────────────────────── Model ──────────────────────────────────────────
 def build_model(device: torch.device) -> nn.Module:
-    """EfficientNet-B0 fine-tuned for binary classification."""
-    model = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT)
+    """ResNet50 fine-tuned for binary classification."""
+    model = models.resnet50(pretrained=True)
 
-    # Replace the classifier head
-    in_features = model.classifier[1].in_features
-    model.classifier = nn.Sequential(
-        nn.Dropout(p=0.4, inplace=True),
-        nn.Linear(in_features, 256),
+    # Replace the final layer
+    num_features = model.fc.in_features
+    model.fc = nn.Sequential(
+        nn.Dropout(0.5),
+        nn.Linear(num_features, 512),
         nn.ReLU(inplace=True),
-        nn.Dropout(p=0.3),
-        nn.Linear(256, 1),
-        nn.Sigmoid(),
+        nn.Dropout(0.3),
+        nn.Linear(512, 1)
     )
-    return model.to(device)
+    return model
 
 
 # ──────────────────────────── Helpers ────────────────────────────────────────
@@ -212,7 +204,7 @@ def main():
                         help="Path to DATA directory (contains Real/ and Fake/)")
     parser.add_argument("--out", default="models/xception_deepfake.pth",
                         help="Output model path")
-    parser.add_argument("--epochs",  type=int,   default=30)
+    parser.add_argument("--epochs",  type=int,   default=50)
     parser.add_argument("--batch",   type=int,   default=16)
     parser.add_argument("--lr",      type=float, default=1e-4)
     parser.add_argument("--workers", type=int,   default=0)
@@ -259,7 +251,7 @@ def main():
 
     # ── Model, loss, optimiser ──
     model     = build_model(device)
-    criterion = nn.BCELoss()
+    criterion = nn.BCEWithLogitsLoss()
     optimizer = optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
 

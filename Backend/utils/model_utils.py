@@ -6,7 +6,7 @@ from typing import Dict, Tuple, Optional, Any
 
 import torch
 import torch.nn as nn
-from torchvision import transforms
+from torchvision import transforms, models
 from PIL import Image
 import numpy as np
 
@@ -15,58 +15,74 @@ _TORCH_AVAILABLE = True
 
 if _TORCH_AVAILABLE:
     class DeepfakeDetector(nn.Module):
-        """Xception-based deepfake detection model"""
-        def __init__(self):
+        """ResNet50-based deepfake detection model (supports both custom and pre-trained)"""
+        def __init__(self, use_pretrained=True):
             super(DeepfakeDetector, self).__init__()
-            self.conv1 = nn.Conv2d(3, 32, 3, 2, 0)
-            self.bn1 = nn.BatchNorm2d(32)
-            self.relu = nn.ReLU(inplace=True)
+            self.use_pretrained = use_pretrained
+            
+            if use_pretrained:
+                # Load pre-trained ResNet50 (stable across torchvision versions)
+                self.backbone = models.resnet50(pretrained=True)
+                num_features = self.backbone.fc.in_features
+                original_fc = self.backbone.fc
+                self.backbone.fc = nn.Sequential(  # type: ignore[assignment]
+                    nn.Dropout(0.5),
+                    nn.Linear(num_features, 512),
+                    nn.ReLU(inplace=True),
+                    nn.Dropout(0.3),
+                    nn.Linear(512, 1),
+                    nn.Sigmoid()
+                )
+                del original_fc
+            else:
+                # Custom simple architecture
+                self.conv1 = nn.Conv2d(3, 32, 3, 2, 0)
+                self.bn1 = nn.BatchNorm2d(32)
+                self.relu = nn.ReLU(inplace=True)
 
-            # Entry flow
-            self.conv2 = nn.Conv2d(32, 64, 3, 1, 1)
-            self.bn2 = nn.BatchNorm2d(64)
+                # Entry flow
+                self.conv2 = nn.Conv2d(32, 64, 3, 1, 1)
+                self.bn2 = nn.BatchNorm2d(64)
 
-            # Middle flow (simplified)
-            self.conv3 = nn.Conv2d(64, 128, 3, 2, 1)
-            self.bn3 = nn.BatchNorm2d(128)
+                # Middle flow (simplified)
+                self.conv3 = nn.Conv2d(64, 128, 3, 2, 1)
+                self.bn3 = nn.BatchNorm2d(128)
 
-            self.conv4 = nn.Conv2d(128, 256, 3, 1, 1)
-            self.bn4 = nn.BatchNorm2d(256)
+                self.conv4 = nn.Conv2d(128, 256, 3, 1, 1)
+                self.bn4 = nn.BatchNorm2d(256)
 
-            # Exit flow
-            self.conv5 = nn.Conv2d(256, 512, 3, 2, 1)
-            self.bn5 = nn.BatchNorm2d(512)
+                # Exit flow
+                self.conv5 = nn.Conv2d(256, 512, 3, 2, 1)
+                self.bn5 = nn.BatchNorm2d(512)
 
-            self.global_pool = nn.AdaptiveAvgPool2d(1)
-            self.dropout = nn.Dropout(0.5)
-            self.fc = nn.Linear(512, 1)
-            self.sigmoid = nn.Sigmoid()
+                self.global_pool = nn.AdaptiveAvgPool2d(1)
+                self.dropout = nn.Dropout(0.5)
+                self.fc = nn.Linear(512, 1)
+                self.sigmoid = nn.Sigmoid()
 
         def forward(self, x):
-            # Entry flow
-            x = self.relu(self.bn1(self.conv1(x)))
-            x = self.relu(self.bn2(self.conv2(x)))
-
-            # Middle flow
-            x = self.relu(self.bn3(self.conv3(x)))
-            x = self.relu(self.bn4(self.conv4(x)))
-
-            # Exit flow
-            x = self.relu(self.bn5(self.conv5(x)))
-
-            x = self.global_pool(x)
-            x = x.view(x.size(0), -1)
-            x = self.dropout(x)
-            x = self.fc(x)
-            return self.sigmoid(x)
+            if self.use_pretrained:
+                return self.backbone(x)
+            else:
+                # Custom forward pass
+                x = self.relu(self.bn1(self.conv1(x)))
+                x = self.relu(self.bn2(self.conv2(x)))
+                x = self.relu(self.bn3(self.conv3(x)))
+                x = self.relu(self.bn4(self.conv4(x)))
+                x = self.relu(self.bn5(self.conv5(x)))
+                x = self.global_pool(x)
+                x = x.view(x.size(0), -1)
+                x = self.dropout(x)
+                x = self.fc(x)
+                return self.sigmoid(x)
 
         @staticmethod
-        def load_model(model_path: str, device: Optional[Any] = None) -> Tuple[Any, Any]:
+        def load_model(model_path: str, device: Optional[Any] = None, use_pretrained: bool = True) -> Tuple[Any, Any]:
             """Load a trained model with error handling"""
             if device is None:
                 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
-            model = DeepfakeDetector()
+            model = DeepfakeDetector(use_pretrained=use_pretrained)
             
             try:
                 state_dict = torch.load(model_path, map_location=device)
@@ -127,16 +143,25 @@ if _TORCH_AVAILABLE:
             
             inference_time = time.time() - start_time
             
-            # INVERTED LOGIC: Higher values now indicate Real (not Fake)
-            if confidence_raw > 0.5:
-                # Confident it's real
-                is_fake = False
-                confidence_for_prediction = min(95.0, (confidence_raw - 0.5) * 200)
+            # By convention during training we used label=1 for fake
+            # images and label=0 for real ones. The sigmoid output therefore
+            # represents P(fake).  Previously the code assumed the opposite
+            # (inverted logic), which caused real images to be flagged fake.
+            #
+            # To allow experimentation we also expose a small flag that can be
+            # toggled via `MODEL_OUTPUT_IS_REAL` env variable. When true the
+            # original inverted behaviour is preserved for legacy models.
+
+            invert = os.getenv("MODEL_OUTPUT_IS_REAL", "false").lower() in ("1","true","yes")
+            if invert:
+                # legacy behaviour: >0.5 == real
+                is_fake = False if confidence_raw > 0.5 else True
+                confidence_for_prediction = min(95.0, abs(confidence_raw - 0.5) * 200)
             else:
-                # Confident it's fake
-                is_fake = True
-                confidence_for_prediction = min(95.0, (0.5 - confidence_raw) * 200)
-            
+                # normal behaviour: >0.5 == fake
+                is_fake = True if confidence_raw > 0.5 else False
+                confidence_for_prediction = min(95.0, abs(confidence_raw - 0.5) * 200)
+
             # Ensure minimum confidence
             confidence_for_prediction = max(5.0, confidence_for_prediction)
             
@@ -204,36 +229,10 @@ if _TORCH_AVAILABLE:
         @staticmethod
         def interpret_confidence(confidence_raw: float) -> Dict[str, str]:
             """Interpret confidence score and provide detailed analysis"""
-            if confidence_raw > 0.9:
-                return {
-                    "level": "Very High",
-                    "description": "Strong indicators of deepfake manipulation detected",
-                    "recommendation": "Content should be flagged and reviewed"
-                }
-            elif confidence_raw > 0.7:
-                return {
-                    "level": "High",
-                    "description": "Multiple deepfake artifacts identified",
-                    "recommendation": "Content likely manipulated, further analysis recommended"
-                }
-            elif confidence_raw > 0.5:
-                return {
-                    "level": "Moderate",
-                    "description": "Some suspicious patterns detected",
-                    "recommendation": "Content may be manipulated, manual review suggested"
-                }
-            elif confidence_raw > 0.3:
-                return {
-                    "level": "Low",
-                    "description": "Minimal deepfake indicators found",
-                    "recommendation": "Content appears mostly authentic"
-                }
-            else:
-                return {
-                    "level": "Very Low",
-                    "description": "No significant manipulation detected",
-                    "recommendation": "Content appears authentic"
-                }
+            # kept here for backwards compatibility in case someone references
+            # ModelUtils.interpret_confidence directly; this simply forwards to
+            # the module-level helper defined below.
+            return interpret_confidence(confidence_raw)
 else:
     class DeepfakeDetector:  # type: ignore[no-redef]
         """Stub when PyTorch is unavailable"""
@@ -242,6 +241,47 @@ else:
 
 # Alias for backward compatibility
 ModelUtils = DeepfakeDetector
+
+
+# ── module helpers ───────────────────────────────────────────────────────────
+
+def interpret_confidence(confidence_raw: float) -> Dict[str, str]:
+    """Interpret a raw confidence score and return descriptive metadata.
+
+    This is provided at module level so callers can import it directly and
+    static analyzers like Pylance can resolve the symbol without needing to
+    look through the conditional class definition above.
+    """
+    if confidence_raw > 0.9:
+        return {
+            "level": "Very High",
+            "description": "Strong indicators of deepfake manipulation detected",
+            "recommendation": "Content should be flagged and reviewed"
+        }
+    elif confidence_raw > 0.7:
+        return {
+            "level": "High",
+            "description": "Multiple deepfake artifacts identified",
+            "recommendation": "Content likely manipulated, further analysis recommended"
+        }
+    elif confidence_raw > 0.5:
+        return {
+            "level": "Moderate",
+            "description": "Some suspicious patterns detected",
+            "recommendation": "Content may be manipulated, manual review suggested"
+        }
+    elif confidence_raw > 0.3:
+        return {
+            "level": "Low",
+            "description": "Minimal deepfake indicators found",
+            "recommendation": "Content appears mostly authentic"
+        }
+    else:
+        return {
+            "level": "Very Low",
+            "description": "No significant manipulation detected",
+            "recommendation": "Content appears authentic"
+        }
 
 
 

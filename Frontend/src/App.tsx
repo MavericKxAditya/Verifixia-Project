@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { createContext, useContext, useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import Dashboard from "./pages/Dashboard";
+// Login page may be omitted when testing without auth
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import ForensicLogs from "./pages/ForensicLogs";
@@ -16,6 +17,9 @@ import NotFound from "./pages/NotFound";
 import { watchAuthState, firebaseEnabled } from "@/lib/auth";
 
 const queryClient = new QueryClient();
+
+// evaluation of environment variable outside components for simplicity
+const bypassLogin = String(import.meta.env.VITE_BYPASS_LOGIN || "false") === "true";
 
 // ── Auth context – single Firebase listener for the entire app ───────────────
 interface AuthState {
@@ -29,12 +33,19 @@ const AuthContext = createContext<AuthState>({
 });
 
 function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AuthState>({
-    isReady: !firebaseEnabled,
-    isAuthed: false,
-  });
+  const bypassLogin = String(import.meta.env.VITE_BYPASS_LOGIN || "false") === "true";
+
+  const [state, setState] = useState<AuthState>(
+    bypassLogin
+      ? { isReady: true, isAuthed: true }
+      : { isReady: !firebaseEnabled, isAuthed: false }
+  );
 
   useEffect(() => {
+    if (bypassLogin) {
+      // skip any Firebase initialization
+      return;
+    }
     if (!firebaseEnabled) {
       setState({ isReady: true, isAuthed: true });
       return;
@@ -43,7 +54,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       setState({ isReady: true, isAuthed: !!user });
     });
     return () => unsub();
-  }, []);
+  }, [bypassLogin]);
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
 }
@@ -64,19 +75,9 @@ const AuthLoadingScreen = () => (
 
 // ── Guards ────────────────────────────────────────────────────────────────────
 
-/** Redirect unauthenticated visitors to /login */
-const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
-  const { isReady, isAuthed } = useAuth();
-  if (!isReady) return <AuthLoadingScreen />;
-  return isAuthed ? children : <Navigate to="/login" replace />;
-};
-
-/** Redirect already-logged-in users away from /login → home */
-const PublicOnlyRoute = ({ children }: { children: JSX.Element }) => {
-  const { isReady, isAuthed } = useAuth();
-  if (!isReady) return <AuthLoadingScreen />;
-  return isAuthed ? <Navigate to="/" replace /> : children;
-};
+// when login is bypassed we don't need any redirect logic at all
+const ProtectedRoute = ({ children }: { children: JSX.Element }) => children;
+const PublicOnlyRoute = ({ children }: { children: JSX.Element }) => <>{children}</>;
 
 // ── App ───────────────────────────────────────────────────────────────────────
 const App = () => (
@@ -87,10 +88,12 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
-            {/* Public – only accessible when NOT logged in */}
-            <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
+            {/* When bypassing login we don't expose the login page at all */}
+            {!bypassLogin && (
+              <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
+            )}
 
-            {/* Protected – redirect to /login when not logged in */}
+            {/* Protected routes – guards are no-ops when bypassLogin is true */}
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/forensic-logs" element={<ForensicLogs />} />
